@@ -1882,12 +1882,15 @@ const OMEN_ART = {
   x_thornroot: { omen: '', css: '#8a8a84', ink: [.27, .26, .26], crack: [.74, .74, .7], rim: [.42, .42, .4], k: .4 },
   unwritten: { omen: '', css: '#c9a24a', k: 0 },
 };
-/* Nightmare omen changes (level designer, game designer): Bram, Hollow and Ysolde have no omen and fall back to the neutral ash accent. */
-const NM_OMEN = { x_bram: null, x_hollow: null, x_ysolde: null };
+/* Nightmare overrides (docs/act3-twists.md): Bram and Hollow have no omen and fall back to the neutral ash accent; Ysolde gets Frail
+   (Quick Hand does nothing on Nightmare, which has no time slow) in the art lead's dried-blood mauve. */
+const NM_OMEN = { x_bram: null, x_hollow: null, x_ysolde: 'frail' };
 const ASH_ART = { omen: '', css: '#8a8490', ink: [.27, .25, .3], crack: [.8, .76, .72], rim: [.44, .42, .46], k: .5 };
+const FRAIL_ART = { omen: 'Frail', css: '#c47a80', ink: [.29, .21, .2], crack: [.6, .23, .18], rim: [.44, .17, .14], k: .9, tint: { acc: '#6a4a4c', keyCol: [.88, .8, .8], rim: [.56, .36, .36] } };
+const NM_ART = { frail: FRAIL_ART };
 const isNightmare = d => (d === undefined ? Save.d.diff : d) === 3;
-function omenArtOf(id, d) { return isNightmare(d) && NM_OMEN[id] === null ? ASH_ART : OMEN_ART[id]; }
-const portKey = id => omenArtOf(id) === ASH_ART ? id + '@ash' : id;
+function omenArtOf(id, d) { if (isNightmare(d) && id in NM_OMEN) return NM_OMEN[id] ? NM_ART[NM_OMEN[id]] || OMEN_ART[id] : ASH_ART; return OMEN_ART[id]; }
+const portKey = id => { const a = omenArtOf(id); return a === OMEN_ART[id] ? id : id + '@' + (a.omen || 'ash'); };
 function omenArt(rig, fd) {
   const o = omenArtOf(fd.id);
   rig.u.corrupt = fd.corrupt && !(o && o.k === 0) ? 1 : 0;
@@ -2110,45 +2113,165 @@ function makeGrumbold() {
 }
 const GD_ = () => 0xd4a84a;
 
-/* 13. Ashkar, djinn of the seventh lamp */
+/* 13. Ashkar, djinn of the seventh lamp (art pass 4): a lapis-skinned djinn pouring out of an engraved brass lamp.
+   Layers: night-lapis skin with gold henna lines, a garnet silk vest with gold-thread borders, a saffron sash,
+   an ivory silk turban wound in folds with a garnet brooch and a curling plume, burnished gold cuffs, torc and hoops,
+   a smoke tail of three twisting strands that turns to sand as it sinks into the lamp spout, and a crescent of seven
+   lamp-flames behind his head. Standard Rig bones and the same cast point (rig.tip = right hand), hit point and poses. */
 function makeAshkar() {
-  const rig = new Rig({ shW: .42, shH: .52, headY: .66, upper: .38, fore: .36, hover: 1 });
-  const S = 0x5a4bd0, S2 = 0x3a2c9a, G = 0xf0c15c, E = 0xfff0a0, T2 = 0xf2ecdc;
-  const gh = rig.g('hips'), gt = rig.g('torso');
-  /* a tail of smoke coiling down to the lamp */
-  sweep(gh, { path: [[0, .08, 0], [.05, -.2, 0], [.2, -.48, .1], [.02, -.72, .24], [-.26, -.82, .12], [-.14, -.9, -.12], [.12, -.93, -.06]], seg: 40, rad: 18, r: t => lerp(.26, .012, Math.pow(t, .75)) * (1 + .1 * Math.sin(t * 22)), c: (t) => mixc(C(S), C(0xc7b8ff), smooth(.1, 1, t)), sway: t => t * 1.1 });
-  band(gh, .05, .25, .1, C(G), { rad: 26, sz: .86, bulge: .08 });
-  gem(rig.gl('hips'), [0, .05, .23], .05, .07, C(0xff5a8a), { n: 4, c2: [1, .85, .9] });
-  /* heroic bare torso */
-  sweep(gt, { path: [[0, -.06, 0], [0, .2, .01], [0, .44, .02], [0, .62, 0]], seg: 16, rad: 30, sz: .72, r: (t, a) => (t < .68 ? lerp(.24, .44, smooth(0, .68, t)) : lerp(.44, .13, smooth(.68, 1, t))) * (1 + .03 * Math.sin(a * 2) * Math.sin(t * 6)), c: (t, a) => { const f = Math.sin(a), ab = f > .4 && t < .55 && t > .08 && Math.abs(Math.cos(a)) < .34; const line = ab && (Math.abs(((t * 9) % 1) - .5) < .08 || Math.abs(Math.cos(a)) < .03); return shade(C(line ? S2 : S), .88 + .24 * t); } });
-  for (const s of [-1, 1]) ball(gt, [s * .17, .36, .25], [.17, .1, .06], C(S), { rad: 12, seg: 7 });
-  /* gold collar */
-  sweep(gt, { path: [[0, .52, 0], [0, .58, 0], [0, .62, 0]], seg: 5, rad: 28, sz: .8, r: t => lerp(.36, .16, t), c: (t, a) => (Math.sin(a * 12) > .3 ? C(G) : shade(C(G), .75)) });
-  addFace(rig, { skin: S, r: .155, noEyes: true, brow: 0x1a1450, browAng: .28, browW: .022, nose: 'long', mouth: .012, ear: 'long', line: 0x140c40, jaw: .7 });
-  const gk = rig.g('head');
-  for (const s of [-1, 1]) ball(rig.gl('head'), [s * .066, .2, .14], [.03, .015, .008], C(E), { rad: 8, seg: 4 });
-  /* goatee, turban and plume */
-  sweep(gk, { path: [[0, .07, .135], [0, -.02, .155], [0, -.12, .18]], seg: 7, rad: 8, r: t => .04 * (1 - t * .9) + .002, c: C(0x140c40) });
-  for (let k = 0; k < 7; k++) { const y = .27 + k * .036, r = .19 - k * .006 - (k > 4 ? (k - 4) * .03 : 0), tilt = k % 2 ? .026 : -.026; sweep(gk, { path: [[0, y - .02, -.01], [0, y, -.01], [0, y + .03, -.01]], seg: 2, rad: 22, r: (t, a) => r + .012 * Math.sin(a * 2 + k), sz: 1.08, c: shade(C(T2), .85 + .14 * (k % 2)), dp: (t, a) => [0, Math.cos(a) * tilt, 0] }); }
-  gem(rig.gl('head'), [0, .36, .205], .036, .056, C(0xff5a8a), { n: 4, c2: [1, .85, .9] });
-  sweep(gk, { path: [[0, .4, .19], [.02, .52, .2], [.1, .66, .14], [.18, .76, .06]], seg: 12, rad: 6, sz: .3, r: t => .06 * Math.sin(PI * clamp(t * .96 + .04)), c: C(G), sway: t => t * .4 });
-  for (const s of [-1, 1]) {
-    ball(rig.g('head'), [s * .225, .15, -.03], .022, C(G), { rad: 6, seg: 4 });
-    const sh = s > 0 ? 'shL' : 'shR', el = s > 0 ? 'elL' : 'elR';
-    ball(rig.g(sh), [0, 0, 0], .15, C(S), { rad: 13 });
-    sweep(rig.g(sh), { path: [[0, 0, 0], [0, -.2, 0], [0, -.38, 0]], seg: 8, rad: 13, r: t => lerp(.13, .09, t) * (1 + .18 * Math.sin(t * PI)), c: C(S) });
-    ball(rig.g(el), [0, 0, 0], .095, C(S), { rad: 10 });
-    sweep(rig.g(el), { path: [[0, 0, 0], [0, -.18, 0], [0, -.36, 0]], seg: 8, rad: 13, r: t => lerp(.09, .08, t) * (1 + .16 * Math.sin(t * PI)), c: (t) => (t > .55 ? C(G) : C(S)) });
+  const rig = new Rig({ shW: .42, shH: .52, headY: .66, upper: .38, fore: .36, hover: .7 });
+  const SK = C(0x4b3fb8), SK2 = C(0x2c2478), SKL = C(0x7466dc), VI = C(0x8a68b4), SAND = C(0xd9b47a),
+    AU = C(0xd8a243), AU2 = C(0x8c5c1e), AUL = C(0xf4d58a), GA = C(0x7a1430), GA2 = C(0x3e0a1c), SAF = C(0xd27a2a), SAF2 = C(0x8a4416),
+    IV = C(0xf0e6d0), IV2 = C(0xcdbf9f), RUBY = C(0xc0183e), INKB = C(0x140c3a);
+  const hsh = (a, b) => hash1(a * 13.7 + b * 5.3);
+  const gh = rig.g('hips'), gt = rig.g('torso'), gk = rig.g('head');
+  /* engraved metal: bright ridges, dark grooves, a soft sheen down the form */
+  const metal = (t, a, k = 1) => { const e = Math.sin(t * 40 * k) * Math.sin(a * 6 + t * 9); return shade(e > .55 ? AUL : e < -.6 ? mixc(AU, AU2, .6) : AU, .9 + .16 * Math.sin(a + .8)); };
+
+  /* ---- the smoke tail: a core and three strands that twist round it, lapis at the waist, violet, then sand at the spout ---- */
+  const TE = [-.1, -.64, 0], TP = [[0, .08, 0], [.04, -.15, .02], [.16, -.33, .1], [.07, -.47, .17], [-.12, -.52, .12], [-.23, -.57, .04], [-.21, -.635, 0], [-.15, -.65, 0], TE];
+  const tR = t => lerp(.25, .02, Math.pow(t, .7)) * (1 + .09 * Math.sin(t * 19));
+  const tC = (t, a) => { const base = t < .45 ? mixc(SK, VI, smooth(.05, .45, t)) : mixc(VI, SAND, smooth(.45, .95, t)); return shade(base, .82 + .22 * Math.sin(a + .6) + .08 * Math.sin(t * 30 + a * 3)); };
+  sweep(gh, { path: TP, seg: 40, rad: 18, r: (t, a) => tR(t) * (1 + .06 * Math.sin(a * 3 + t * 14)), c: tC, sway: t => t * .5, capE: false });
+  const tfr = t => { const e = .004, p0 = catmull(TP, Math.max(0, t - e)), p1 = catmull(TP, Math.min(1, t + e)), T = v3.norm(v3.sub(p1, p0)); let N = v3.norm(v3.cross(T, [0, 0, 1])); const B = v3.cross(T, N); return [catmull(TP, t), N, B]; };
+  for (let k = 0; k < 3; k++) {
+    const P = []; for (let i = 0; i <= 24; i++) { const t = .03 + .93 * i / 24, [c, N, B] = tfr(t), an = t * TAU * 2.3 + k * TAU / 3, rr = tR(t) * .92; P.push(v3.add(c, v3.add(v3.mul(N, Math.cos(an) * rr), v3.mul(B, Math.sin(an) * rr)))); }
+    sweep(gh, { path: P, seg: 44, rad: 7, r: t => tR(.03 + .93 * t) * (.36 - .06 * k) * (.75 + .25 * Math.sin(t * PI)), c: (t, a) => shade(mixc(tC(.03 + .93 * t, a), k === 1 ? SKL : SAND, .22 + .1 * k), 1.06), sway: t => t * .6 });
   }
-  addHand(rig, 1, S, { scale: 1.12, curl: .3 }); addHand(rig, -1, S, { scale: 1.12, curl: .3 });
-  /* the seventh lamp, hanging in the air by his side */
-  const lamp = rig.root.add(new Node()), gl3 = rig.g(lamp);
-  sweep(gl3, { path: [[-.2, 0, 0], [0, 0, 0], [.22, .02, 0], [.42, .1, 0]], seg: 12, rad: 12, sz: .9, r: t => (t < .6 ? Math.sin(t / .6 * PI * .8 + .4) * .17 : lerp(.08, .022, (t - .6) / .4)), c: (t) => shade(C(G), .9 + .25 * Math.sin(t * 9) * .4), ref: [0, 1, 0] });
-  sweep(gl3, { path: [[-.17, .02, 0], [-.34, .1, 0], [-.32, -.05, 0], [-.18, -.04, 0]], seg: 10, rad: 5, r: .016, c: C(G), ref: [0, 0, 1] });
-  sweep(gl3, { path: [[0, .12, 0], [0, .17, 0], [0, .21, 0]], seg: 3, rad: 8, r: t => .06 * (1 - t), c: C(G) });
-  rig.spin.push(t => { lamp.p = [-.98, 1.1 + Math.sin(t * 1.3) * .1, .3]; lamp.s = .82; lamp.r[2] = Math.sin(t) * .1; });
+  /* curls of smoke breaking off the tail */
+  for (let i = 0; i < 5; i++) {
+    const t0 = .18 + i * .14, [c, N, B] = tfr(t0), sd = i % 2 ? 1 : -1, rr = tR(t0), P = [];
+    for (let j = 0; j <= 8; j++) { const u = j / 8, an = u * PI * 1.6, rad = rr * (1 + u * .9) * (1 - u * .45); P.push(v3.add(c, v3.add(v3.mul(N, sd * (rr + Math.sin(an) * rad * .8)), v3.add(v3.mul(B, Math.cos(an) * rad * .6), [0, u * .06, 0])))); }
+    sweep(gh, { path: P, seg: 12, rad: 6, r: t => rr * .28 * (1 - t * .8), c: t => shade(tC(t0, 1), 1.02 + .1 * t), sway: t => .4 + t * .6 });
+  }
+  /* sand grains sifting out of the lowest coils */
+  for (let i = 0; i < 9; i++) { const t0 = .62 + hsh(i, 1) * .34, [c, N, B] = tfr(t0), an = hsh(i, 2) * TAU, rr = tR(t0) * (1.3 + hsh(i, 3)); ball(gh, v3.add(c, v3.add(v3.mul(N, Math.cos(an) * rr), v3.mul(B, Math.sin(an) * rr))), .008 + hsh(i, 4) * .006, shade(SAND, 1.1), { rad: 5, seg: 3 }); }
+
+  /* ---- the seventh lamp, the tail pours into its spout ---- */
+  { const K = 1.5, L = [.3, -.74, 0], q = (x, y, z = 0) => [L[0] + x * K, L[1] + y * K, L[2] + z * K];
+    const lp = t => (t < .82 ? Math.pow(Math.sin(PI * Math.min(1, t / .82 * .92 + .08)), .7) * .13 : lerp(.05, .03, (t - .82) / .18)) * K;
+    sweep(gh, { path: [q(-.17, 0), q(0, 0), q(.19, .01)], seg: 18, rad: 18, sz: .82, r: (t, a) => lp(t) * (1 + .045 * Math.max(0, Math.sin(a * 8))), c: (t, a) => (Math.abs(t - .3) < .025 || Math.abs(t - .62) < .02 ? AUL : metal(t, a, 1.2)), ref: [0, 1, 0] });
+    /* spout curving up to the tail */
+    sweep(gh, { path: [q(-.12, .01), q(-.2, .03), v3.add(TE, [.012, -.004, 0])], seg: 10, rad: 10, r: t => lerp(.05 * K, .028, t), c: (t, a) => (t > .9 ? AUL : metal(t, a, .8)), capE: false });
+    sweep(gh, { path: [v3.add(TE, [.016, -.005, 0]), v3.add(TE, [.008, -.002, 0]), TE], seg: 1, rad: 10, r: .034, c: AUL, ref: [0, 1, 0] });
+    /* curled handle */
+    const HP = []; for (let i = 0; i <= 12; i++) { const u = i / 12, an = -1.2 + u * 3.9, rr = .07 * (1 - u * .35); HP.push(q(.2 + Math.cos(an) * rr * .9, .03 + Math.sin(an) * rr)); }
+    sweep(gh, { path: HP, seg: 16, rad: 7, r: t => .017 * K * (1 - t * .4), c: AU, ref: [0, 0, 1] });
+    /* domed lid, finial and a garnet */
+    sweep(gh, { path: [q(.02, .07), q(.02, .1), q(.02, .15), q(.02, .2)], seg: 10, rad: 14, r: t => K * (t < .5 ? lerp(.075, .05, t * 2) * (1 - .3 * Math.sin(t * PI * 2)) : lerp(.04, .006, (t - .5) * 2) * (1 + .6 * Math.sin((t - .5) * PI * 2))), c: (t, a) => metal(t, a, .5) });
+    gem(gh, q(.02, .2), .022 * K, .03 * K, RUBY, { n: 6, c2: [1, .7, .74] });
+    band(gh, 0, 0, 0, AUL, { path: [q(.02, .065), q(.02, .075), q(.02, .085)], r: .085 * K, rad: 18, sz: .82 });
+    /* engraved medallion on the belly of the lamp, and the foot */
+    for (const zs of [-1, 1]) { sweep(gh, { path: [q(.01, -.01, zs * .1), q(.01, -.01, zs * .108), q(.01, -.01, zs * .114)], seg: 2, rad: 12, r: t => .035 * K * (1 - .3 * t), c: (t, a) => (Math.sin(a * 6) > .3 ? AUL : AU2), ref: [1, 0, 0] }); gem(gh, q(.01, -.01, zs * .118), .012 * K, .008 * K, RUBY, { n: 6, q: .4, bot: .3 }); }
+    sweep(gh, { path: [q(.02, -.1), q(.02, -.12), q(.02, -.14)], seg: 3, rad: 16, sz: .82, r: t => lerp(.055, .075, t) * K, c: AU2 });
+  }
+
+  /* ---- torso: lapis skin, lit across the chest, with gold henna scrolls ---- */
+  const torR = t => (t < .68 ? lerp(.24, .44, smooth(0, .68, t)) : lerp(.44, .13, smooth(.68, 1, t)));
+  const TY = [-.06, .2, .44, .62], tOfY = y => { y = clamp(y, -.06, .62); const k = y < .2 ? 0 : y < .44 ? 1 : 2; return (k + (y - TY[k]) / (TY[k + 1] - TY[k])) / 3; };
+  sweep(gt, { path: [[0, -.06, 0], [0, .2, .01], [0, .44, .02], [0, .62, 0]], seg: 16, rad: 30, sz: .72, r: (t, a) => torR(t) * (1 + .03 * Math.sin(a * 2) * Math.sin(t * 6)),
+    c: (t, a) => { const f = Math.sin(a), ab = f > .4 && t < .55 && t > .08 && Math.abs(Math.cos(a)) < .34; const line = ab && (Math.abs(((t * 9) % 1) - .5) < .06 || Math.abs(Math.cos(a)) < .025); return line ? shade(SK2, 1) : shade(mixc(SK2, SKL, smooth(-.4, 1, f) * (.4 + .6 * t)), .92 + .16 * t); } });
+  for (const s of [-1, 1]) ball(gt, [s * .17, .36, .25], [.17, .1, .06], SK, { rad: 12, seg: 7, c: (t, a) => shade(mixc(SK, SKL, .35 * t), 1) });
+  const onTorso = (y, an, d = .006) => { const t = tOfY(y); return [Math.cos(an) * torR(t) * 1.0, y, Math.sin(an) * torR(t) * .72 + d]; };
+  for (const s of [-1, 1]) for (let k = 0; k < 3; k++) {
+    /* paisley-like scrolls: an arc that curls into a spiral at its end */
+    const P = []; for (let i = 0; i <= 14; i++) { const u = i / 14, sp = u > .6 ? (u - .6) / .4 : 0, y = .1 + k * .1 + u * .14 - sp * sp * .05 + Math.sin(sp * PI * 1.6) * .03, an = PI / 2 + s * (.3 + k * .12 + u * .6 - Math.cos(sp * PI * 1.6) * .06 * sp); P.push(onTorso(y, an, .01)); }
+    sweep(gt, { path: P, seg: 22, rad: 4, r: t => .0085 * (1 - .55 * t), c: AUL });
+    ball(gt, P[0], .012, AU, { rad: 5, seg: 3 });
+  }
+  for (let i = 0; i < 6; i++) ball(gt, onTorso(.06 + i * .055, PI / 2, .012), .009 + (i % 2) * .004, AUL, { rad: 5, seg: 3 });
+  /* ---- garnet silk vest, open at the front, gold-thread borders and a scatter of stars ---- */
+  shell(gt, { nu: 26, nv: 10, th: .01,
+    f: (u, v) => { const y = .02 + v * .58, t = tOfY(y), op = lerp(.55, 1.05, Math.pow(v, 1.5)), an = lerp(op, TAU - op, u) + PI / 2, rr = torR(t) * 1.06 + .02 + (v > .85 ? (v - .85) * .25 : 0); return [Math.cos(an) * rr, y, Math.sin(an) * rr * .76]; },
+    c: (u, v) => { const ed = Math.min(u, 1 - u) * 26; if (ed < 1 || v < .08) return shade(AU, .95 + .1 * v); if (ed < 1.6 || (v > .08 && v < .12)) return GA2; const st = hsh(Math.round(u * 26), Math.round(v * 10)) > .86; return st ? shade(AU, .9) : shade(mixc(GA2, GA, .55 + .45 * v), .9 + .15 * Math.sin(u * 30)); },
+    backC: GA2, sway: (u, v) => (1 - v) * .12 });
+  /* torc with seven teardrops */
+  sweep(gt, { path: [[0, .56, .01], [0, .59, .01], [0, .62, .01]], seg: 4, rad: 28, sz: .8, r: t => lerp(.3, .17, t), c: (t, a) => (Math.sin(a * 14) > .2 ? AUL : AU) });
+  for (let i = 0; i < 7; i++) { const an = PI / 2 + (i - 3) * .3, rr = .28, p = [Math.cos(an) * rr, .53 - Math.abs(i - 3) * .01 - (i === 3 ? .03 : 0), Math.sin(an) * rr * .8 + .02]; gem(gt, p, i === 3 ? .022 : .014, i === 3 ? .045 : .03, i === 3 ? RUBY : AUL, { n: 6, q: .7, bot: 1.4 }); }
+
+  /* ---- saffron sash with a knot and two falling ends, gold medallion ---- */
+  sweep(gh, { path: [[0, -.02, 0], [0, .05, 0], [0, .12, 0]], seg: 4, rad: 28, sz: .84, r: (t, a) => .265 * (1 + .06 * Math.sin(t * PI)) * (1 + .03 * Math.sin(a * 9 + t * 4)), c: (t, a) => shade(mixc(SAF2, SAF, .6 + .4 * Math.sin(a * 9 + t * 4)), (t < .1 || t > .9) ? .8 : 1) });
+  ball(gh, [-.2, .05, .16], [.06, .055, .045], SAF, { rad: 10, seg: 6 });
+  for (const k of [0, 1]) shell(gh, { nu: 3, nv: 9, th: .008, f: (u, v) => [-.21 - k * .05 + (u - .5) * (.08 - .02 * v) - v * .06, .03 - v * (.3 - k * .07), .17 + v * .06 + Math.sin(v * 4 + k) * .03], c: (u, v) => (v > .9 ? AU : (u < .12 || u > .88) ? SAF2 : shade(SAF, 1.02 + .1 * u - .08 * v)), backC: SAF, sway: (u, v) => v * v * 1.1 });
+  sweep(gh, { path: [[0, .05, .24], [0, .05, .262], [0, .05, .28]], seg: 2, rad: 18, r: t => .055 * (1 - .2 * t), c: (t, a) => (Math.sin(a * 8) > 0 ? AUL : AU), ref: [1, 0, 0] });
+  gem(gh, [0, .05, .29], .026, .016, RUBY, { n: 6, q: .4, bot: .3 });
+
+  /* ---- head ---- */
+  addFace(rig, { skin: 0x4b3fb8, r: .155, noEyes: true, brow: 0x140c3a, browAng: .3, browW: .024, nose: 'long', mouth: .016, mouthY: .085, ear: 'long', line: 0x140c3a, jaw: .7 });
+  for (const s of [-1, 1]) {
+    /* molten-gold eyes in a dark lid */
+    sweep(gk, { path: [[s * .03, .195, .143], [s * .066, .207, .152], [s * .102, .2, .138]], seg: 6, rad: 6, r: t => .012 * Math.sin(PI * t) + .003, c: INKB });
+    ball(rig.gl('head'), [s * .066, .196, .147], [.028, .012, .008], [1, .82, .46], { rad: 8, seg: 4 });
+    /* curling moustache */
+    sweep(gk, { path: [[s * .01, .108, .158], [s * .06, .1, .15], [s * .11, .09, .12], [s * .15, .11, .09], [s * .155, .14, .085]], seg: 12, rad: 6, r: t => .014 * (1 - t * .75) + .002, c: INKB });
+    /* gold hoops with a garnet drop */
+    const HP = []; for (let i = 0; i <= 12; i++) { const an = i / 12 * TAU; HP.push([s * .2, .1 + Math.sin(an) * .05, -.02 + Math.cos(an) * .05]); }
+    sweep(gk, { path: HP, seg: 18, rad: 5, r: .008, c: AU, ref: [1, 0, 0], capS: false, capE: false });
+    gem(gk, [s * .2, .035, -.02], .012, .022, RUBY, { n: 5, bot: 1.2 });
+  }
+  /* braided goatee with a gold bead */
+  sweep(gk, { path: [[0, .065, .14], [0, -.02, .16], [.005, -.1, .175], [.012, -.17, .17]], seg: 10, rad: 7, r: t => (.034 * (1 - t * .85) + .003) * (1 + .18 * Math.sin(t * 30)), c: INKB });
+  band(gk, 0, 0, 0, AU, { path: [[.008, -.11, .174], [.009, -.125, .174], [.01, -.14, .173]], r: .016, rad: 8 });
+  /* ivory silk turban: a full dome wound with folds, gold-thread edges */
+  const turR = t => (t < .55 ? lerp(.19, .225, Math.sin(t / .55 * PI / 2)) : lerp(.225, .04, Math.pow((t - .55) / .45, 1.6))), TU = [.24, .33, .43, .5], tOfT = y => { y = clamp(y, .24, .5); const k = y < .33 ? 0 : y < .43 ? 1 : 2; return (k + (y - TU[k]) / (TU[k + 1] - TU[k])) / 3; };
+  sweep(gk, { path: [[0, .24, -.01], [0, .33, -.01], [0, .43, -.015], [0, .5, -.02]], seg: 12, rad: 26, sz: 1.06, r: turR, c: (t, a) => { const w = Math.sin(a * 1 + t * 14) ; return shade(w > .3 ? IV : IV2, .84 + .16 * t + .06 * w); } });
+  for (let k = 0; k < 6; k++) {
+    const P = [], ph = k * 1.05; for (let i = 0; i <= 16; i++) { const u = i / 16, an = u * TAU + ph, y = .28 + k * .03 + Math.sin(an) * .028 * (k % 2 ? 1 : -1), tt = tOfT(y), rr = turR(tt) + .003; P.push([Math.cos(an) * rr, y, Math.sin(an) * rr * 1.06 - .01]); }
+    sweep(gk, { path: P, seg: 40, rad: 6, r: .014 - k * .001, c: (t, a) => (Math.abs(Math.cos(a)) > .92 && k % 2 ? shade(AU, .9) : shade(k % 2 ? IV : IV2, .9 + .14 * Math.sin(a))), capS: false, capE: false });
+  }
+  /* silk tail falling behind the turban */
+  shell(gk, { nu: 3, nv: 10, th: .008, f: (u, v) => [-.1 + (u - .5) * (.1 - .04 * v) - v * .05, .32 - v * .5, -.2 - v * .1 + Math.sin(v * 3.4) * .04], c: (u, v) => (u < .1 || u > .9 || v > .93 ? AU : shade(IV, .95 - .15 * v)), backC: IV2, sway: (u, v) => v * v * .9 });
+  /* garnet brooch in a gold rosette, and a curling plume */
+  for (let i = 0; i < 8; i++) { const an = i / 8 * TAU; ball(gk, [Math.cos(an) * .034, .37 + Math.sin(an) * .034, .225], .011, AU, { rad: 5, seg: 3 }); }
+  sweep(gk, { path: [[0, .37, .21], [0, .37, .224], [0, .37, .232]], seg: 2, rad: 14, r: .036, c: AU2, ref: [1, 0, 0] });
+  gem(gk, [0, .37, .232], .028, .02, RUBY, { n: 6, q: .4, bot: .2, c2: [1, .6, .66] });
+  gem(gk, [0, .315, .225], .01, .02, IV, { n: 5, bot: 1.4 });
+  shell(gk, { nu: 4, nv: 16, th: .006,
+    f: (u, v) => { const an = -.1 + v * 1.1, y = .38 + Math.sin(an) * .36, z = .2 - (1 - Math.cos(an)) * .35, w = (u - .5) * .15 * Math.sin(PI * Math.min(1, v * 1.1 + .05)); return [.02 + v * .06 + w * .3, y + w * .15, z + w]; },
+    c: (u, v) => { const barb = Math.round(v * 16) % 2 === 0 && Math.abs(u - .5) > .2; return mixc(shade(AUL, .95 + .1 * v), SAF2, barb ? .35 : smooth(.8, 1, v) * .4); }, backC: AU, sway: (u, v) => v * v * .5 });
+  /* crescent of seven lamp-flames behind his head */
+  const cres = rig.head.add(new Node([0, .24, -.44])), cg = rig.g(cres); /* art pass 4b: crescent */
+  /* a gilt crescent moon cradling his head, seven small lamp-flames burning along its inner rim */
+  const CO = th => [Math.cos(th) * .6, Math.sin(th) * .6, 0], CI = th => [Math.cos(th) * .555, Math.sin(th) * .555, 0];
+  shell(cg, { nu: 30, nv: 3, th: .014, f: (u, v) => { const th = lerp(-PI * .1, PI * 1.1, u); return v3.lerp(CI(th), CO(th), v); },
+    c: (u, v) => (v < .14 || v > .86 ? AUL : Math.sin(u * 60) * Math.sin(v * 9) > .4 ? AU2 : shade(AU, .9 + .15 * Math.sin(u * 7))), backC: (u, v) => (v < .14 || v > .86 ? AUL : shade(AU, .9 + .15 * Math.sin(u * 7))) });
+  for (let i = 0; i < 7; i++) {
+    const th = lerp(PI * .18, PI * .82, i / 6), p = v3.add(CO(th), [0, .004, .01]);
+    sweep(cg, { path: [p, v3.add(p, [0, .018, 0]), v3.add(p, [0, .03, 0])], seg: 3, rad: 8, r: t => .02 * Math.sin(PI * (.3 + .7 * t)), c: AU2 });
+    gem(rig.gl(cres), v3.add(p, [0, .062, 0]), .012, .034, [1, .74, .4], { n: 5, q: .5, bot: .6, c2: [1, .9, .7] });
+  }
+
+  /* ---- arms: lapis muscle, henna spirals, gold armbands and engraved bracers ---- */
+  for (const s of [-1, 1]) {
+    const sh = s > 0 ? 'shL' : 'shR', el = s > 0 ? 'elL' : 'elR', g1 = rig.g(sh), g2 = rig.g(el);
+    ball(g1, [0, 0, 0], .15, SK, { rad: 13, c: (t, a) => shade(mixc(SK2, SKL, .3 + .5 * t), 1) });
+    const uR = t => lerp(.13, .09, t) * (1 + .18 * Math.sin(t * PI));
+    sweep(g1, { path: [[0, 0, 0], [0, -.2, 0], [0, -.38, 0]], seg: 8, rad: 13, r: uR, c: (t, a) => shade(mixc(SK2, SK, .5 + .5 * Math.sin(a)), 1) });
+    const HP = []; for (let i = 0; i <= 14; i++) { const u = i / 14, t = .12 + u * .5, an = u * TAU * 1.3 + s; HP.push([Math.cos(an) * (uR(t) + .004), -t * .38, Math.sin(an) * (uR(t) + .004)]); }
+    sweep(g1, { path: HP, seg: 22, rad: 4, r: .005, c: AUL });
+    band(g1, 0, 0, 0, AU, { path: [[0, -.08, 0], [0, -.1, 0], [0, -.12, 0]], r: .145, rad: 16, bulge: .1 });
+    gem(g1, [0, -.1, .15], .018, .022, RUBY, { n: 6, q: .4, bot: .3 });
+    ball(g2, [0, 0, 0], .095, SK, { rad: 10 });
+    sweep(g2, { path: [[0, 0, 0], [0, -.18, 0], [0, -.36, 0]], seg: 8, rad: 13, r: t => lerp(.09, .08, t) * (1 + .16 * Math.sin(t * PI)), c: SK });
+    /* the bracer: flared, ridged, rimmed in bright gold */
+    sweep(g2, { path: [[0, -.15, 0], [0, -.25, 0], [0, -.35, 0]], seg: 10, rad: 16, r: (t, a) => lerp(.098, .112, t) * (1 + .05 * Math.max(0, Math.sin(a * 8))), c: (t, a) => (t < .1 || t > .9 ? AUL : metal(t, a, 1.6)) });
+    gem(g2, [0, -.25, .115], .02, .028, RUBY, { n: 4, rot: PI / 4, q: .4, bot: .3 });
+    addHand(rig, s, 0x4b3fb8, { scale: 1.12, curl: .3 });
+    band(rig.g(s > 0 ? 'handL' : 'handR'), 0, 0, 0, AU, { path: [[-.013, -.12, .0], [-.013, -.125, 0], [-.013, -.13, 0]], r: .017, rad: 8 });
+  }
+  /* sand vortex on the casting hand, only while he winds up a wish */
+  const vort = rig.handR.add(new Node([0, -.1, 0])), vg = rig.gl(vort);
+  for (let i = 0; i < 14; i++) { const an = i / 14 * TAU, rr = .12 + (i % 3) * .03; gem(vg, [Math.cos(an) * rr, (i % 4 - 1.5) * .03, Math.sin(an) * rr], .008, .012, [1, .8, .48], { n: 4, rot: an }); }
+  vort.s = .001;
   armPose(rig, { idle: { shL: [-.5, 0, .75], elL: [-1.75, -.5, 0], shR: [-.5, 0, -.75], elR: [-1.75, .5, 0], staff: [0, 0, 0], torso: [-.04, 0, 0] }, charge: { staff: [0, 0, 0] }, release: { staff: [0, 0, 0] }, hit: { staff: [0, 0, 0] }, stun: { staff: [0, 0, 0] }, cheer: { staff: [0, 0, 0] } });
-  rig.tip = rig.handR; rig.root.s = 1.12;
+  /* behaviour: the crescent sways, the vortex opens and spins while casting */
+  let va = 0, vs = .001;
+  rig.spin.push((t, dt) => {
+    const casting = rig.pose === 'charge';
+    cres.r[2] = Math.sin(t * .6) * .06; cres.s = 1 + .02 * Math.sin(t * 1.7);
+    vs += ((casting ? 1 : .001) - vs) * Math.min(1, dt * 6); va += dt * (casting ? 5 : 1); vort.s = vs; vort.r[1] = va;
+  });
+  rig.head.s = 1.12; rig.tip = rig.handR; rig.root.s = 1.16;
   return rig.bake();
 }
 
@@ -2536,8 +2659,14 @@ for (const k of ['tallow', 'cloister', 'thunder', 'mire', 'barrow', 'thornwood',
     thunder: { acc: '#8a7034', keyCol: [.92, .68, .56], rim: [.86, .62, .32], fog: [.24, .1, .12] },
     thornwood: { acc: '#6e7430', keyCol: [.92, .7, .52], rim: [.8, .62, .27], fog: [.24, .12, .07] },
   };
-  for (const k in T) { const a = ARENAS['x_' + k], t = T[k]; a.sky = a.sky.slice(); a.sky[2] = mixh(a.sky[2], t.acc, .4); a.below = [mixh(a.below[0], t.acc, .3), a.below[1]]; for (const f of ['keyCol', 'rim', 'fog', 'skyA']) if (t[f]) a[f] = t[f]; }
-}
+  /* art pass 4: the tint is applied at runtime from omenArtOf(foe id) for the selected difficulty, so a difficulty that removes an omen
+     (NM_OMEN null -> ASH_ART) also removes its light and the arena falls back to neutral ash. Data-driven: follows whatever NM_OMEN says. */
+  const ASH_T = { acc: '#7e7884', keyCol: [.9, .8, .78], rim: [.62, .58, .64] }, BASE = {};
+  for (const k in T) { const a = ARENAS['x_' + k]; BASE[k] = { sky: a.sky.slice(), below: a.below.slice(), keyCol: a.keyCol, rim: a.rim, fog: a.fog, skyA: a.skyA }; }
+  const tint = (k, t) => { const a = ARENAS['x_' + k], b = BASE[k]; a.sky = b.sky.slice(); a.sky[2] = mixh(b.sky[2], t.acc, .4); a.below = [mixh(b.below[0], t.acc, .3), b.below[1]]; for (const f of ['keyCol', 'rim', 'fog', 'skyA']) a[f] = t[f] || b[f]; };
+  for (const k in T) tint(k, T[k]);
+  /* re-tints an eclipsed arena for its mirror's current omen and returns a signature, so setArena rebuilds a cached arena when it changes */
+  globalThis.arenaOmenTint = key => { const k = String(key).slice(2); if (String(key).slice(0, 2) !== 'x_' || !T[k] || typeof FOES === 'undefined') return ''; const f = FOES.find(f => f.arena === key && f.corrupt); if (!f) return ''; const o = omenArtOf(f.id), ash = o === ASH_ART; tint(k, ash ? ASH_T : (o && o.tint) || T[k]); return ash ? 'ash' : (o && o.omen) || 'none'; };}
 ARENAS.x_spire = {
   name: 'The Last Page', sky: ['#060508', '#141014', '#3a3028', '#b8a682'], below: ['#8a7a60', '#0a080a'], moon: [.5, .5, 84, '#efe4c8'], enso: true, stars: .12,
   stone: '#8e7f64', mortar: '#2c2622', scatter: '#18141c', sketch: true, floor: .4,
@@ -4335,7 +4464,8 @@ const UI = {
     for (const [t, fn, cls] of info.btns) { const b = el('button', cls ? 'btn ' + cls : 'btn', t); b.onclick = () => { Sfx.tap(); fn(); }; B.appendChild(b); }
   },
   learn(id, done) {
-    const g = GLYPHS[id]; this.show('learn'); $('#lnName').textContent = g.name; $('#lnName').style.color = g.color; $('#lnTag').textContent = g.tag; $('#lnHint').textContent = 'Trace it to learn it';
+    const g = typeof id === 'string' && GLYPHS[id]; if (!g) { if (typeof done === 'function') done(); return; }
+    this.show('learn'); $('#lnName').textContent = g.name; $('#lnName').style.color = g.color; $('#lnTag').textContent = g.tag; $('#lnHint').textContent = 'Trace it to learn it';
     Ink.ghost = id; Ink.mode = 'learn'; Ink.allowed = [id];
     Ink.onDone = (s, dur) => {
       const r = recognise(s, GLYPH_ORDER);
@@ -4447,7 +4577,7 @@ const Game = {
   hitStop(sec) { this.stopT = Math.max(this.stopT || 0, sec); },
   ts: 1,
   setHero(k) { if (G.hero) G.hero.dispose(); G.hero = makeHero(k); G.heroKey = k; G.hero.root.p = HERO_POS.slice(); G.hero.root.r[1] = PI + .08; if (this.state === 'robes') { G.hero.root.p = [0, 0, 2.8]; G.hero.root.r[1] = .35; } if (this.state === 'menu') { G.hero.root.p = [0, 0, 2.8]; G.hero.root.r[1] = PI; } },
-  setArena(k) { if (G.arena && G.arena.key === k) { G.arena.apply(); return; } if (G.arena) G.arena.dispose(); G.arena = buildArena(k); G.arena.apply(); FX.ambient = G.arena.spec.ambient; Sfx.scale = { tallow: [0, 3, 5, 7, 10], cloister: [0, 2, 5, 7, 9], thunder: [0, 1, 5, 6, 10], mire: [0, 3, 6, 7, 10], barrow: [0, 2, 3, 7, 8], thornwood: [0, 2, 4, 7, 9], gallery: [0, 2, 3, 6, 7], spire: [0, 1, 3, 7, 8] }[k] || [0, 2, 3, 7, 10]; },
+  setArena(k) { const os = arenaOmenTint(k); if (G.arena && G.arena.key === k && G.arena.os === os) { G.arena.apply(); return; } if (G.arena) G.arena.dispose(); G.arena = buildArena(k); G.arena.os = os; G.arena.apply(); FX.ambient = G.arena.spec.ambient; Sfx.scale = { tallow: [0, 3, 5, 7, 10], cloister: [0, 2, 5, 7, 9], thunder: [0, 1, 5, 6, 10], mire: [0, 3, 6, 7, 10], barrow: [0, 2, 3, 7, 8], thornwood: [0, 2, 4, 7, 9], gallery: [0, 2, 3, 6, 7], spire: [0, 1, 3, 7, 8] }[k] || [0, 2, 3, 7, 10]; },
   clearFoe() { if (G.foe) { G.foe.dispose(); G.foe = null; } },
   sceneMenu() {
     this.state = 'menu'; this.clearFoe(); this.setArena(Save.d.won >= 24 ? 'gallery' : Save.d.won >= 16 ? 'x_spire' : Save.d.won >= 8 ? 'caldera' : 'spire'); FX.reset();
@@ -4555,7 +4685,7 @@ const Game = {
       const sig = Math.round(((first ? 60 + idx * 16 : 20 + idx * 5) + (crestUp && !first ? 30 + idx * 4 : 0)) * df.sig) + Math.max(0, stars - prev) * 20;
       Save.d.stars[f.id] = Math.max(prev, stars); Save.d.sigils += sig; if (crestUp) Save.d.crest[f.id] = Save.d.diff + 1;
       if (Save.d.diff >= 2) Ach.unlock('archmage'); if (Save.d.diff >= 3) Ach.unlock('nightmare');
-      const already = knownGlyphs(); const reward = first && f.reward && !already.includes(f.reward); if (first) Save.d.won = idx + 1;
+      const already = knownGlyphs(); const reward = (first && f.reward && !already.includes(f.reward)) ? f.reward : null; if (first) Save.d.won = idx + 1;
       let note = ({ 2: "You are no longer anyone's apprentice.", 7: 'The Last Archmage bows, and points at the dead sun. Something ate it. New robes: Gilded Archon.', 15: 'Cindermaw falls, and the sun does not return. Shadows are rising where you once won. New robes: Dragonscale.', 23: 'You finish the stroke. The page is yours. New robes: The Unwritten.' })[first ? idx : -1] || '';
       if (first && idx === 7) Save.d.robes.archon = 1; if (first && idx === 15) Save.d.robes.ember = 1; if (first && idx === 23) Save.d.robes.void = 1;
       if (first && f.relic && !Save.d.relics[f.relic]) { Save.d.relics[f.relic] = 1; if (Save.d.equip.length < relicSlots()) Save.d.equip.push(f.relic); const b = boon(f.relic); note = `Relic found: ${b.name}. ${b.text}`; }
@@ -4652,7 +4782,7 @@ const Game = {
     if (!UI.queue.length) return;
     const q = UI.queue.shift(), gl = R.gl;
     const pk = q.pk || q.id; if (UI.portraits[pk]) { UI.paintPort(q.cv, pk); return; }
-    const fd = FOES.find(f => f.id === q.id), rig = FOE_BUILD[fd.model || fd.id](); omenArt(rig, fd); const spec = ARENAS[fd.arena];
+    const fd = FOES.find(f => f.id === q.id), rig = FOE_BUILD[fd.model || fd.id](); omenArt(rig, fd); arenaOmenTint(fd.arena); const spec = ARENAS[fd.arena];
     for (let i = 0; i < 4; i++) rig.update(.05, i * .05);
     rig.root.update(null);
     const H = rig.head.pos(), s = (rig.root.s || 1) * (fd.id === 'cindermaw' ? 1.5 : 1), size = 150, envSave = Object.assign({}, R.env), camS = Object.assign({}, R.cam), asp = R.vpAspect;
